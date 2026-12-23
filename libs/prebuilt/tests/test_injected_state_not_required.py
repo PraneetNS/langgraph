@@ -7,7 +7,7 @@ declared as NotRequired in the custom state schema, the ToolNode should graceful
 handle missing fields by injecting None instead of raising KeyError.
 """
 
-from typing import Annotated, NotRequired
+from typing import Annotated, NotRequired, Optional
 from unittest.mock import Mock
 
 from langchain_core.messages import AIMessage, AnyMessage, HumanMessage, ToolMessage
@@ -109,11 +109,11 @@ def test_injected_state_not_required_field_missing_injects_none():
 
 def test_optional_annotated_injected_state_field_only_injects_field():
     """Optional[Annotated[T, InjectedState(field)]] must inject only that field, not full state."""
-    from typing import Optional
 
     @tool
     def read_user_optional(
-        x: int, user: Optional[Annotated[dict, InjectedState("user")]] = None
+        x: int,
+        user: Optional[Annotated[dict, InjectedState("user")]] = None,  # noqa: UP045
     ) -> str:
         """Read user field."""
         return f"keys={sorted((user or {}).keys())}"
@@ -131,8 +131,18 @@ def test_optional_annotated_injected_state_field_only_injects_field():
             AIMessage(
                 "calling",
                 tool_calls=[
-                    {"name": "read_user_optional", "args": {"x": 1}, "id": "c1", "type": "tool_call"},
-                    {"name": "read_user_pipe", "args": {"x": 2}, "id": "c2", "type": "tool_call"},
+                    {
+                        "name": "read_user_optional",
+                        "args": {"x": 1},
+                        "id": "c1",
+                        "type": "tool_call",
+                    },
+                    {
+                        "name": "read_user_pipe",
+                        "args": {"x": 2},
+                        "id": "c2",
+                        "type": "tool_call",
+                    },
                 ],
             ),
         ],
